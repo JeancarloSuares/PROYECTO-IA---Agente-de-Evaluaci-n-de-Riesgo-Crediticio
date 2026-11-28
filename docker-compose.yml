@@ -50,6 +50,23 @@ services:
     #         - driver: nvidia
     #           count: all
     #           capabilities: [gpu]
+  # ---- HTTPS automatico (Caddy) ----
+  caddy:
+    image: caddy:2
+    container_name: creditrisk-caddy
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - agent
+    restart: unless-stopped
 
 volumes:
+  ollama_data:
+  caddy_data:
+  caddy_config:
   ollama_data:
