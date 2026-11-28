@@ -1,0 +1,55 @@
+services:
+
+  # ---- Microservicio: API FastAPI (modelo predictivo) ----
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: api
+    container_name: creditrisk-api
+    ports:
+      - "8000:8000"
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/')"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  # ---- Microservicio: Agente Gradio ----
+  agent:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: agent
+    container_name: creditrisk-agent
+    ports:
+      - "7860:7860"
+    env_file: .env
+    depends_on:
+      api:
+        condition: service_healthy
+      ollama:
+        condition: service_started
+    restart: unless-stopped
+
+  # ---- Servicio: Ollama (LLM local) ----
+  ollama:
+    image: ollama/ollama:latest
+    container_name: creditrisk-ollama
+    ports:
+      - "11434:11434"
+    volumes:
+      - ollama_data:/root/.ollama
+    restart: unless-stopped
+    # Descomenta las siguientes líneas si tienes GPU NVIDIA:
+    # deploy:
+    #   resources:
+    #     reservations:
+    #       devices:
+    #         - driver: nvidia
+    #           count: all
+    #           capabilities: [gpu]
+
+volumes:
+  ollama_data:

@@ -1,0 +1,31 @@
+# Python
+__pycache__/
+*.pyc
+*.pyo
+.venv/
+venv/
+
+# Jupyter
+.ipynb_checkpoints/
+
+# IDE
+.vscode/
+.idea/
+
+# Git
+.git/
+.gitignore
+
+# Datos (no se necesitan en la imagen Docker)
+data/
+docs/
+
+# OS
+Thumbs.db
+.DS_Store
+
+# PDF del enunciado
+*.pdf
+
+# Entorno
+.env.example
