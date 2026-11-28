@@ -131,7 +131,7 @@ Revisa los mensajes del sistema con `docker compose logs agent --tail 30`. Las c
 Groq retira modelos con el tiempo. Revisa su lista de modelos vigentes y cambia el valor de `GROQ_MODEL` en el archivo `.env`. Después reinicia con `docker compose up -d --force-recreate agent`. Los cambios en `.env` no se aplican si solo reinicias.
 
 **Los botones tienen nombres raros o no funcionan.**
-El traductor automático del navegador puede alterar la página. Desactiva la traducción para este sitio o abre la página en una ventana de incógnito.
+La interfaz incluye una indicación para que Google Translate no traduzca sus textos. Si el navegador ya está traduciendo la página, vuelve al idioma original desde el menú de traducción o desactiva la traducción automática para este sitio; el navegador puede ignorar la indicación de la página.
 
 **Dice que no se pudo conectar con la API.**
 Comprueba que los servicios estén encendidos con `docker compose ps`.

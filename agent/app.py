@@ -117,6 +117,7 @@ FORZAR_OSCURO = "() => { document.body.classList.add('dark'); }"
 # ---------- interfaz ----------
 with gr.Blocks(title="Riesgo crediticio", 
                css=CSS, theme=TEMA, js=FORZAR_OSCURO, 
+               elem_classes=["notranslate"],
                head='<meta name="google" content="notranslate">') as demo:
     gr.Markdown("# Agente de Evaluación de Riesgo Crediticio")
     gr.Markdown(
@@ -152,7 +153,6 @@ with gr.Blocks(title="Riesgo crediticio",
             gr.Markdown("## Decisión")
             decision_output = gr.Markdown(container=True)
 
-        gr.Markdown("_Pipeline: LLM (extracción) → FastAPI `/predict` → regla de negocio → LLM (justificación)._")
 
     # eventos
     btn_plantilla.click(lambda: PLANTILLA, outputs=user_input)
