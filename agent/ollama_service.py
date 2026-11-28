@@ -1,4 +1,4 @@
-"""Servicio de Ollama: extracción de variables y justificación de la decisión."""
+"""Servicio de LLM (Groq en la nube, Ollama local como respaldo): extracción y justificación."""
 import json
 import os
 
@@ -7,7 +7,9 @@ import requests
 OLLAMA_URL = os.getenv("OLLAMA_URL", "http://127.0.0.1:11434")
 MODELO = os.getenv("OLLAMA_MODEL", "llama3.2:1b")
 GROQ_API_KEY = os.getenv("GROQ_API_KEY", "")
-GROQ_MODEL = os.getenv("GROQ_MODEL", "llama-3.3-70b-versatile")
+GROQ_MODEL = os.getenv("GROQ_MODEL", "openai/gpt-oss-120b")
+# En servidores pequeños (EC2 1 GB) poner USE_OLLAMA=0 para no caer a Ollama local
+USAR_OLLAMA = os.getenv("USE_OLLAMA", "1") == "1"
 
 # las 23 variables que exige la API (en el mismo orden del dataset)
 CAMPOS = [
@@ -87,16 +89,23 @@ JSON:
                     "model": GROQ_MODEL,
                     "messages": [{"role": "user", "content": prompt}],
                     "temperature": 0,
+                    "reasoning_effort": "low",
                     "response_format": {"type": "json_object"}
                 },
                 timeout=20
             )
             resp.raise_for_status()
-            texto = resp.json()["choices"][0]["message"]["content"]
-            datos = json.loads(texto)
+            datos = json.loads(resp.json()["choices"][0]["message"]["content"])
+            if not isinstance(datos, dict):
+                raise ValueError("Groq no devolvió un objeto JSON")
             return {k: datos.get(k) for k in CAMPOS}
         except Exception as e:
-            print(f"Error con Groq API: {e}. Intentando fallback a Ollama...")
+            print(f"Error con Groq API: {e}", flush=True)
+            if not USAR_OLLAMA:
+                raise RuntimeError(f"Groq no respondió ({e}). Revisa GROQ_API_KEY y GROQ_MODEL.")
+
+    if not USAR_OLLAMA:
+        raise RuntimeError("Falta GROQ_API_KEY en el .env del servidor.")
 
     response = requests.post(
         f"{OLLAMA_URL}/api/generate",
@@ -237,17 +246,23 @@ Reglas: usa SOLO estos datos; no inventes montos, porcentajes, plazos ni condici
                     "model": GROQ_MODEL,
                     "messages": [{"role": "user", "content": prompt}],
                     "temperature": 0.2,
-                    "max_tokens": 200
+                    "reasoning_effort": "low",
+                    "max_tokens": 600
                 },
                 timeout=15
             )
             resp.raise_for_status()
-            texto = resp.json()["choices"][0]["message"]["content"].strip()
+            texto = (resp.json()["choices"][0]["message"].get("content") or "").strip()
             if texto and not any(p in texto.lower() for p in CONTRADICCIONES[risk] + RECHAZOS_LLM):
                 return f"{base}\n\n{texto}"
             return base
-        except Exception:
-            pass
+        except Exception as e:
+            print(f"Error con Groq API (justificación): {e}", flush=True)
+            if not USAR_OLLAMA:
+                return base
+
+    if not USAR_OLLAMA:
+        return base
 
     try:
         response = requests.post(
