@@ -219,7 +219,7 @@ def make_decision(prediction, features=None):
     base = (
         f"**Decisión: {decision}**\n\n"
         f"El modelo clasificó el riesgo como **{nivel}** "
-        f"(confianza {prediction.get('score', 0):.0%}). "
+        f"(certeza del modelo para esta clasificación: {prediction.get('score', 0):.0%}). "
         f"Factores que más pesan en el modelo: {factores}.\n\n"
         f"**Recomendación:** {recomendacion}"
     )

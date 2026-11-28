@@ -115,10 +115,12 @@ FORZAR_OSCURO = "() => { document.body.classList.add('dark'); }"
 
 
 # ---------- interfaz ----------
-with gr.Blocks(title="Riesgo crediticio", css=CSS, theme=TEMA, js=FORZAR_OSCURO) as demo:
+with gr.Blocks(title="Riesgo crediticio", 
+               css=CSS, theme=TEMA, js=FORZAR_OSCURO, 
+               head='<meta name="google" content="notranslate">') as demo:
     gr.Markdown("# Agente de Evaluación de Riesgo Crediticio")
     gr.Markdown(
-        "Escribe los datos del solicitante (23 variables). Ollama extrae las variables, "
+        "Escribe los datos del solicitante (23 variables). Un modelo de lenguaje extrae las variables, "
         "se envían a la API FastAPI y el agente aplica la regla de negocio con su justificación."
     )
     features_state = gr.State({})
@@ -150,7 +152,7 @@ with gr.Blocks(title="Riesgo crediticio", css=CSS, theme=TEMA, js=FORZAR_OSCURO)
             gr.Markdown("## Decisión")
             decision_output = gr.Markdown(container=True)
 
-    gr.Markdown("_Pipeline: Ollama (extracción) → FastAPI `/predict` → regla de negocio → Ollama (justificación)._")
+        gr.Markdown("_Pipeline: LLM (extracción) → FastAPI `/predict` → regla de negocio → LLM (justificación)._")
 
     # eventos
     btn_plantilla.click(lambda: PLANTILLA, outputs=user_input)
