@@ -1,126 +1,112 @@
-# Sistema de Evaluación de Riesgo Crediticio con Machine Learning y Agentes de IA
+# Agente de Evaluación de Riesgo Crediticio
 
-Proyecto práctico de Inteligencia Artificial que integra **Machine Learning**, microservicios con **FastAPI**, un **Agente inteligente en Gradio** y modelos LLM (con soporte dual **Groq Cloud API** ultrarrápido y **Ollama local** como fallback), todo completamente orquestado con **Docker Compose** y desplegado en la nube de **AWS (EC2)**.
+Este proyecto es un asistente que ayuda a evaluar solicitudes de crédito. Tú escribes los datos de una persona que quiere pedir un préstamo, y el sistema te dice qué tan riesgoso sería prestarle dinero y qué decisión conviene tomar: aprobar, pedir más documentos o rechazar.
 
----
-
-## 🏛️ Arquitectura del Sistema
-
-El flujo de procesamiento sigue un pipeline desacoplado en microservicios:
-
-```
-[Usuario / Interfaz Gradio]
-        │
-        ▼ (Texto libre / 23 variables)
-[Agente IA - Extracción de Variables]
-   ├── Groq API (LLaMA 3.3 70B / LLaMA 3.2 1B - Latencia <1s) ⚡
-   └── Fallback: Ollama Local (LLaMA 3.2 1B)
-        │
-        ▼ (JSON estructurado validado)
-[API FastAPI - Microservicio /predict]
-   ├── Validación estricta con Pydantic
-   ├── One-Hot Encoding y alineación de 41 columnas
-   └── Modelo Árbol de Decisión (.joblib)
-        │
-        ▼ (Nivel de riesgo: 0=Bajo, 1=Medio, 2=Alto + Confianza + Factores Clave)
-[Motor de Reglas de Negocio del Agente]
-   ├── Riesgo Alto: Rechazo + Recomendación de educación financiera
-   ├── Riesgo Medio: Solicitud de documentación adicional + Reevaluación
-   └── Riesgo Bajo: Aprobación con condiciones estándar
-        │
-        ▼
-[Agente IA - Justificación del Analista]
-   └── Explicación personalizada al solicitante basada en los factores clave
-```
+Es un proyecto académico de la materia de Inteligencia Artificial. Sirve para aprender y demostrar cómo se combinan varias herramientas, y no debe usarse para tomar decisiones reales sobre créditos de personas.
 
 ---
 
-## 📦 Servicios y Puertos
+## Cómo funciona
 
-| Servicio | Contenedor | Puerto | Descripción |
-|---|---|---|---|
-| **Agente** | `creditrisk-agent` | `7860` | Interfaz web interactiva construida con Gradio |
-| **API** | `creditrisk-api` | `8000` | Microservicio FastAPI con endpoint `/predict` y Swagger docs |
-| **Ollama** | `creditrisk-ollama` | `11434` | Servidor LLM local para inferencia offline |
+El sistema trabaja en cuatro pasos sencillos:
 
----
+1. **Escribes los datos del solicitante.** Puedes redactarlos con tus propias palabras, por ejemplo: "Tengo 51 años, soy casado y mi ingreso mensual es de 1816 dólares...".
+2. **Un modelo de lenguaje lee el texto y ordena los datos.** Es el mismo tipo de tecnología que usan los asistentes de chat. Su única tarea aquí es convertir tu texto en una lista de 23 datos (edad, ingresos, deudas, etc.). Tú puedes revisar y corregir esa lista antes de continuar.
+3. **Un modelo de predicción calcula el riesgo.** Fue entrenado con un conjunto de datos de 5,000 clientes. Con base en los datos, indica si el riesgo es bajo, medio o alto, y qué tan seguro está de su respuesta.
+4. **El sistema toma la decisión y la explica.** La decisión sale de reglas fijas (ver la tabla más abajo), y se acompaña de una explicación con los puntos que más pesaron en el resultado.
 
-## 📂 Estructura del Repositorio
-
-```
-PROYECTO-IA/
-├── agent/                    # Microservicio del Agente (Gradio)
-│   ├── app.py                # Interfaz web y flujo de interacción
-│   ├── ollama_service.py     # Integración dual: Groq Cloud API + Ollama fallback
-│   └── requirements.txt      # Dependencias del agente (Gradio, requests)
-├── api/                      # Microservicio de Predicción (FastAPI)
-│   ├── api.py                # Endpoints / y /predict con Pydantic
-│   └── requirements.txt      # Dependencias de la API (FastAPI, scikit-learn, pandas)
-├── data/                     # Datos y experimentación
-│   ├── modelo.ipynb          # Notebook de análisis, limpieza y entrenamiento
-│   └── riesgo_crediticio.csv # Dataset con 5,000 registros y 23 variables
-├── docs/                     # Documentación adicional y manuales
-├── models/                   # Artefactos del modelo entrenado
-│   ├── modelo_riesgo.joblib  # Clasificador DecisionTreeClassifier
-│   └── columnas_modelo.joblib# Columnas alineadas tras One-Hot Encoding
-├── .dockerignore             # Exclusiones de construcción de imágenes
-├── .env.example              # Plantilla de variables de entorno
-├── .gitignore                # Exclusiones de control de versiones
-├── Dockerfile                # Multi-stage build optimizado (targets: api y agent)
-├── docker-compose.yml        # Orquestación de contenedores y redes
-└── README.md                 # Documentación técnica completa
-```
+Una aclaración importante: el modelo de lenguaje no decide nada. Solo ayuda a leer el texto y a redactar la explicación. La decisión final siempre depende del modelo de predicción y de las reglas.
 
 ---
 
-## 🚀 Despliegue y Ejecución
+## Qué decisión toma el sistema
 
-### Opción 1: Ejecución Local con Docker Compose
+| Riesgo | Decisión | Qué recomienda |
+|---|---|---|
+| Alto | Rechazar la solicitud | Educación financiera: reducir el uso del crédito, pagar a tiempo y construir un buen historial antes de volver a pedir. |
+| Medio | Pedir documentación adicional | Presentar comprobantes de ingresos, estados de cuenta y referencias, y volver a evaluar. |
+| Bajo | Aprobar | La solicitud se aprueba con las condiciones estándar. |
 
-1. **Clonar el repositorio:**
+El modelo de predicción acierta aproximadamente el 70% de las veces en las pruebas que se hicieron. Es decir, se puede equivocar, y por eso este proyecto es solo una demostración.
+
+---
+
+## Cómo se usa la página
+
+Al abrir la página verás tres pestañas:
+
+1. **Datos.** Escribe o pega la información del solicitante. Si no sabes qué escribir, usa el botón "Plantilla" para ver los 23 datos que se necesitan, o prueba alguno de los tres ejemplos que aparecen abajo. Luego pulsa "Extraer variables".
+2. **Revisar variables.** Aquí aparecen los datos que el sistema entendió. Revísalos con calma: si algo está mal, corrígelo directamente. Cuando todo esté bien, pulsa "Confirmar y continuar". Si falta algún dato, el sistema te avisará cuál es.
+3. **Predicción.** Pulsa "Predecir" y verás el nivel de riesgo, la decisión, la recomendación y la explicación.
+
+Ejemplo para probar (debería dar riesgo bajo y aprobación):
+
+```
+Tengo 51 años, soy casado y tengo 0 dependientes. Mi nivel educativo es técnico y trabajo como empleado con 7.1 años de antigüedad laboral. Vivo en casa alquilada y mi ingreso mensual es de 1816.54. Solicito un préstamo de consumo por 12430 a un plazo de 36 meses, con tasa de interés anual de 8.51 y cuota mensual de 392.44. Mi score crediticio es 741, tengo 2 líneas de crédito, mi utilización de crédito es 0.103 y mi deuda vigente es 87.12. Mi ratio deuda-ingreso es 0.217 y mi ratio préstamo-ingreso anual es 0.57. En los últimos 12 meses tuve 1 pago atrasado, en los últimos 6 meses tuve 2 consultas de crédito y tengo 208 meses de historial crediticio. No tengo cuenta de ahorro (0).
+```
+
+Un consejo: escribe cada dato con su número, incluso cuando el valor es cero (por ejemplo, "0 dependientes" o "0 pagos atrasados"). Así el sistema entiende mejor el texto.
+
+---
+
+## Cómo instalarlo en tu computador
+
+### Lo que necesitas
+
+- **Docker**, una herramienta que empaqueta los programas para que funcionen igual en cualquier computador. Se descarga gratis desde docker.com.
+- **Git**, para descargar el proyecto.
+- Una **clave de Groq** (gratuita). Groq es un servicio en internet que ejecuta el modelo de lenguaje de forma muy rápida. Puedes crear tu clave en console.groq.com.
+
+### Pasos
+
+1. Descarga el proyecto:
    ```bash
    git clone https://github.com/JeancarloSuares/PROYECTO-IA---Agente-de-Evaluaci-n-de-Riesgo-Crediticio.git
    cd PROYECTO-IA---Agente-de-Evaluaci-n-de-Riesgo-Crediticio
    ```
 
-2. **Configurar las variables de entorno:**
+2. Crea tu archivo de configuración a partir de la plantilla:
    ```bash
    cp .env.example .env
    ```
-   *(Opcional: Añade tu `GROQ_API_KEY` en `.env` para inferencia instantánea en menos de 1 segundo).*
 
-3. **Construir y levantar los contenedores:**
+3. Abre el archivo `.env` con cualquier editor de texto y agrega estas líneas (si alguna ya existe, cámbiala por esta):
+   ```
+   GROQ_API_KEY=pega_aqui_tu_clave
+   GROQ_MODEL=openai/gpt-oss-120b
+   USE_OLLAMA=0
+   ```
+
+4. Enciende todo:
    ```bash
    docker compose up -d --build
    ```
+   La primera vez tarda unos minutos porque descarga e instala lo necesario.
 
-4. **Descargar el modelo en Ollama (solo la primera vez):**
-   ```bash
-   docker exec -it creditrisk-ollama ollama pull llama3.2:1b
-   ```
+5. Abre en el navegador la dirección `http://localhost:7860`.
 
-5. **Acceder a los servicios:**
-   - **Agente Gradio:** [http://localhost:7860](http://localhost:7860)
-   - **Documentación API (Swagger):** [http://localhost:8000/docs](http://localhost:8000/docs)
+Para apagar el sistema: `docker compose down`.
+
+### Usar el modelo de lenguaje en tu propio computador (opcional)
+
+Si no quieres usar Groq, puedes usar **Ollama**, un programa que ejecuta el modelo de lenguaje directamente en tu computador, sin internet. Para eso, deja `USE_OLLAMA=1` en el archivo `.env` y descarga el modelo una sola vez:
+
+```bash
+docker exec -it creditrisk-ollama ollama pull llama3.2:1b
+```
+
+Ten en cuenta que Ollama necesita bastante memoria (al menos 2 GB libres solo para el modelo) y es mucho más lento que Groq si el computador no es potente.
 
 ---
 
-### Opción 2: Despliegue en AWS (EC2 - Free Tier)
+## Cómo ponerlo en internet con un servidor (AWS)
 
-El sistema está optimizado para ejecutarse en la capa gratuita de AWS (`t2.micro` / `t3.micro`):
+El proyecto está probado en un servidor de Amazon (AWS EC2) con Ubuntu. Los pasos principales son:
 
-1. **Lanzar una instancia EC2:**
-   - **Sistema Operativo:** Ubuntu 24.04 LTS (64-bit).
-   - **Tipo de instancia:** `t2.micro` (1 vCPU, 1 GB RAM - Free Tier).
-   - **Almacenamiento:** 25 GB gp3.
-   - **Security Group:** Abrir puertos entrantes `22` (SSH), `8000` (FastAPI) y `7860` (Gradio).
-
-2. **Conectarse a la instancia por SSH:**
-   ```bash
-   ssh -i "tu-clave.pem" ubuntu@<TU_IP_PUBLICA>
-   ```
-
-3. **Crear memoria virtual SWAP de 4GB (para estabilidad de memoria en Linux):**
+1. Crea una instancia EC2 con Ubuntu 24.04. Se recomienda un tipo con **al menos 2 GB de memoria** (por ejemplo `t3.small`). Con solo 1 GB (`t2.micro` o `t3.micro`) funciona, pero queda muy justo y puede ir lento.
+2. En las reglas de seguridad de la instancia, abre únicamente el puerto **22** (para conectarte) y el **7860** (la página). No hace falta abrir el 8000 ni el 11434.
+3. Conéctate al servidor, instala Docker y Git, y repite los pasos de instalación de la sección anterior.
+4. Si tu servidor tiene solo 1 GB de memoria, crea memoria de respaldo (swap) para evitar que se quede sin recursos:
    ```bash
    sudo fallocate -l 4G /swapfile
    sudo chmod 600 /swapfile
@@ -128,84 +114,59 @@ El sistema está optimizado para ejecutarse en la capa gratuita de AWS (`t2.micr
    sudo swapon /swapfile
    echo '/swapfile none swap sw 0 0' | sudo tee -a /etc/fstab
    ```
-
-4. **Instalar Docker y desplegar:**
+5. En un servidor pequeño, usa siempre Groq con `USE_OLLAMA=0`, y apaga Ollama para ahorrar memoria:
    ```bash
-   sudo apt update && sudo apt install -y docker.io docker-compose-v2 git
-   sudo usermod -aG docker ubuntu
-   newgrp docker
-
-   git clone https://github.com/JeancarloSuares/PROYECTO-IA---Agente-de-Evaluaci-n-de-Riesgo-Crediticio.git
-   cd PROYECTO-IA---Agente-de-Evaluaci-n-de-Riesgo-Crediticio
-
-   cp .env.example .env
-   # Agregar GROQ_API_KEY en .env para respuestas en <1s
-   echo "GROQ_API_KEY=tu_api_key_aqui" >> .env
-
-   docker compose up -d --build
-   docker exec -it creditrisk-ollama ollama pull llama3.2:1b
+   docker compose stop ollama
    ```
-
-5. **Acceso público:**
-   - **Agente en AWS:** `http://<TU_IP_PUBLICA>:7860`
-   - **API en AWS:** `http://<TU_IP_PUBLICA>:8000/docs`
+6. Entra desde el navegador a `http://IP_DE_TU_SERVIDOR:7860`.
 
 ---
 
-## 🎯 Reglas de Negocio del Agente
+## Problemas frecuentes
 
-| Nivel de Riesgo | Código | Decisión Automatizada | Acción del Agente |
-|---|---|---|---|
-| **Riesgo Alto** | `2` | Rechazo de solicitud | Recomienda educación financiera y hábitos crediticios saludables. |
-| **Riesgo Medio** | `1` | Documentación adicional | Solicita comprobantes de ingresos, estados de cuenta y reevaluación. |
-| **Riesgo Bajo** | `0` | Aprobación estándar | Aprueba la solicitud bajo las condiciones estándar del producto. |
+**La página no responde al pulsar "Extraer variables".**
+Revisa los mensajes del sistema con `docker compose logs agent --tail 30`. Las causas más comunes son una clave de Groq incorrecta o un nombre de modelo que ya no existe.
+
+**Aparece un error que dice que el modelo de Groq no existe (error 404).**
+Groq retira modelos con el tiempo. Revisa su lista de modelos vigentes y cambia el valor de `GROQ_MODEL` en el archivo `.env`. Después reinicia con `docker compose up -d --force-recreate agent`. Los cambios en `.env` no se aplican si solo reinicias.
+
+**Los botones tienen nombres raros o no funcionan.**
+El traductor automático del navegador puede alterar la página. Desactiva la traducción para este sitio o abre la página en una ventana de incógnito.
+
+**Dice que no se pudo conectar con la API.**
+Comprueba que los servicios estén encendidos con `docker compose ps`.
+
+**Todo va muy lento.**
+Casi siempre es falta de memoria. Usa Groq (`USE_OLLAMA=0`), apaga Ollama o usa un servidor con más memoria.
 
 ---
 
-## 🧪 Pruebas del Endpoint `/predict`
+## Probar el servicio de predicción por separado
 
-Puedes probar el microservicio directamente enviando una petición `POST` con las 23 variables:
+El servicio que calcula el riesgo también se puede usar solo, sin la página. Su documentación interactiva está en `http://localhost:8000/docs`. Desde ahí puedes enviar los 23 datos de un cliente y recibir el resultado: el nivel de riesgo, qué tan seguro está el modelo y las tres variables que más influyen en general.
 
-```bash
-curl -X POST "http://localhost:8000/predict" \
-     -H "Content-Type: application/json" \
-     -d '{
-       "edad": 44,
-       "estado_civil": "Soltero",
-       "dependientes": 0,
-       "nivel_educacion": "Universitario",
-       "tipo_empleo": "Empleado",
-       "antiguedad_laboral_anios": 14.3,
-       "tipo_vivienda": "Familiar",
-       "ingreso_mensual": 3633.19,
-       "monto_prestamo": 8740.0,
-       "plazo_meses": 36,
-       "tasa_interes_anual": 10.15,
-       "cuota_mensual": 282.63,
-       "score_crediticio": 673,
-       "num_lineas_credito": 5,
-       "utilizacion_credito": 0.516,
-       "deuda_vigente": 6525.07,
-       "ratio_deuda_ingreso": 0.128,
-       "ratio_prestamo_ingreso_anual": 0.200,
-       "pagos_atrasados_12m": 0,
-       "consultas_credito_6m": 1,
-       "historial_crediticio_meses": 277,
-       "tiene_cuenta_ahorro": 1,
-       "proposito_prestamo": "Negocio"
-     }'
+Un detalle: esas tres variables son las que más pesan en el modelo para todos los clientes, y no una explicación individual de cada caso.
+
+---
+
+## Qué hay en cada carpeta
+
+```
+agent/    La página web y la comunicación con el modelo de lenguaje
+api/      El servicio que calcula el riesgo
+data/     El conjunto de datos y el cuaderno donde se entrenó el modelo
+models/   El modelo ya entrenado
+docs/     Documentación adicional
 ```
 
-**Respuesta JSON esperada:**
-```json
-{
-  "risk_level": "low",
-  "risk_code": 0,
-  "score": 0.9421,
-  "top_features": [
-    {"variable": "score_crediticio", "importancia": 0.3542},
-    {"variable": "ratio_deuda_ingreso", "importancia": 0.2215},
-    {"variable": "pagos_atrasados_12m", "importancia": 0.1834}
-  ]
-}
-```
+Otros archivos importantes: `docker-compose.yml` (enciende todo junto), `Dockerfile` (instrucciones para empaquetar los programas) y `.env.example` (plantilla de configuración).
+
+---
+
+## Palabras que aparecen en este documento
+
+- **Modelo de lenguaje:** programa de inteligencia artificial que entiende y escribe texto, como los asistentes de chat.
+- **Modelo de predicción:** programa que aprendió de muchos ejemplos reales a estimar el riesgo de un nuevo caso.
+- **API o servicio:** un programa que otros programas pueden consultar para obtener una respuesta.
+- **Docker:** herramienta para empaquetar un programa y ejecutarlo igual en cualquier computador.
+- **Groq y Ollama:** dos formas de ejecutar el modelo de lenguaje. Groq lo hace en internet y Ollama en tu computador.
