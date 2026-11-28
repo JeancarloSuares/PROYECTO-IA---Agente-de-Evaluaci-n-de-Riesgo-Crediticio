@@ -6,6 +6,8 @@ import requests
 
 OLLAMA_URL = os.getenv("OLLAMA_URL", "http://127.0.0.1:11434")
 MODELO = os.getenv("OLLAMA_MODEL", "llama3.2:1b")
+GROQ_API_KEY = os.getenv("GROQ_API_KEY", "")
+GROQ_MODEL = os.getenv("GROQ_MODEL", "llama-3.3-70b-versatile")
 
 # las 23 variables que exige la API (en el mismo orden del dataset)
 CAMPOS = [
@@ -72,6 +74,29 @@ TEXTO DEL USUARIO:
 JSON:
 {plantilla_json}
 """
+
+    if GROQ_API_KEY:
+        try:
+            resp = requests.post(
+                "https://api.groq.com/openai/v1/chat/completions",
+                headers={
+                    "Authorization": f"Bearer {GROQ_API_KEY}",
+                    "Content-Type": "application/json"
+                },
+                json={
+                    "model": GROQ_MODEL,
+                    "messages": [{"role": "user", "content": prompt}],
+                    "temperature": 0,
+                    "response_format": {"type": "json_object"}
+                },
+                timeout=20
+            )
+            resp.raise_for_status()
+            texto = resp.json()["choices"][0]["message"]["content"]
+            datos = json.loads(texto)
+            return {k: datos.get(k) for k in CAMPOS}
+        except Exception as e:
+            print(f"Error con Groq API: {e}. Intentando fallback a Ollama...")
 
     response = requests.post(
         f"{OLLAMA_URL}/api/generate",
@@ -199,6 +224,30 @@ def make_decision(prediction, features=None):
 Resultado del modelo: riesgo {nivel}. Decisión (no la cambies): {decision}.
 Factores que más pesaron en el modelo: {factores}.
 Reglas: usa SOLO estos datos; no inventes montos, porcentajes, plazos ni condiciones; no menciones otros datos del solicitante. {extra}"""
+
+    if GROQ_API_KEY:
+        try:
+            resp = requests.post(
+                "https://api.groq.com/openai/v1/chat/completions",
+                headers={
+                    "Authorization": f"Bearer {GROQ_API_KEY}",
+                    "Content-Type": "application/json"
+                },
+                json={
+                    "model": GROQ_MODEL,
+                    "messages": [{"role": "user", "content": prompt}],
+                    "temperature": 0.2,
+                    "max_tokens": 200
+                },
+                timeout=15
+            )
+            resp.raise_for_status()
+            texto = resp.json()["choices"][0]["message"]["content"].strip()
+            if texto and not any(p in texto.lower() for p in CONTRADICCIONES[risk] + RECHAZOS_LLM):
+                return f"{base}\n\n{texto}"
+            return base
+        except Exception:
+            pass
 
     try:
         response = requests.post(
