@@ -1,0 +1,3 @@
+riesgo-crediticio-ia.duckdns.org {
+    reverse_proxy agent:7860
+}
