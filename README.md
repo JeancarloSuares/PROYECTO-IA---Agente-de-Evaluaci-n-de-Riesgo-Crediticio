@@ -23,6 +23,18 @@ Una aclaración importante: el modelo de lenguaje no decide nada. Solo ayuda a l
 
 ---
 
+## Qué modelo se usó
+
+Para calcular el riesgo se usó un **árbol de decisión**. Funciona como una serie de preguntas encadenadas sobre los datos del solicitante (por ejemplo, si su score crediticio supera cierto valor o si su utilización del crédito está por debajo de otro) hasta clasificar el riesgo como bajo, medio o alto. Se eligió porque permite seguir y explicar el camino de preguntas que lleva a cada resultado, algo importante en decisiones relacionadas con créditos.
+
+- **Datos de entrenamiento:** 5,000 clientes del archivo `data/riesgo_crediticio.csv`.
+- **Datos de entrada:** 23 datos del solicitante. Los datos de texto, como estado civil o tipo de empleo, se convierten en columnas de 0 y 1; el modelo trabaja finalmente con 41 columnas.
+- **Profundidad:** hasta 6 niveles de preguntas, para limitar el aprendizaje de memoria y favorecer el desempeño con casos nuevos.
+- **Acierto:** aproximadamente 70% en las pruebas.
+- **Archivos:** el modelo entrenado está en `models/` y el proceso de entrenamiento está en `data/modelo.ipynb`.
+
+---
+
 ## Qué decisión toma el sistema
 
 | Riesgo | Decisión | Qué recomienda |
