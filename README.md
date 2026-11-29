@@ -8,7 +8,7 @@ Es un proyecto académico de la materia de Inteligencia Artificial. Sirve para a
 
 **Manual de usuario (PDF):** [docs/Manual_de_usuario.pdf](docs/Manual_de_usuario.pdf)
 
-**Manual de despliegue con Docker y AWS (PDF):** [docs/Manual_Docker_AWS.pdf](docs/Manual_Docker_AWS.pdf)
+**Manual de usuario (RESPALDO):** https://drive.google.com/file/d/18QfGHylJ2gzEMR2wBzO1WYfq5RdqDebb/view?usp=sharing
 
 Este archivo también es el **manual de instalación** del proyecto: más abajo se explica, paso a paso, cómo ponerlo a funcionar en tu computador.
 
