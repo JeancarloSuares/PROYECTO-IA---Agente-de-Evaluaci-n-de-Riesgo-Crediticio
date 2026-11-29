@@ -91,24 +91,29 @@ def predict(features):
 # ---------- diseño: negro y celeste ----------
 CSS = """
 .fixed-box { height: 250px; overflow-y: auto; }
-.gradio-container { width: 60vw !important; margin: auto; }
-h1 { color: #38bdf8 !important; }
-button.primary { box-shadow: 0 0 12px rgba(56, 189, 248, 0.35); }
-button[role="tab"][aria-selected="true"] { color: #38bdf8 !important; border-color: #38bdf8 !important; }
+.gradio-container { width: min(920px, 94vw) !important; margin: auto; }
+.hero { padding: 24px 28px; border: 1px solid #244458; border-radius: 18px; background: linear-gradient(135deg, #101c28, #0d131b 72%); margin: 10px 0 22px; }
+.hero h1 { color: #7dd3fc !important; margin-bottom: 8px; }
+.hero p { color: #c2d5e3; font-size: 1.05rem; }
+.section-note { color: #a9bdce; }
+button.primary { box-shadow: 0 0 16px rgba(56, 189, 248, 0.24); }
+button[role="tab"] { border-radius: 10px !important; }
+button[role="tab"][aria-selected="true"] { color: #7dd3fc !important; border-color: #38bdf8 !important; background: #122333 !important; }
+@media (max-width: 640px) { .hero { padding: 18px; } .gradio-container { width: 96vw !important; } }
 """
 
 TEMA = gr.themes.Base(primary_hue="sky", neutral_hue="slate").set(
-    body_background_fill_dark="#000000",
-    background_fill_primary_dark="#0a0a0a",
-    background_fill_secondary_dark="#111418",
-    block_background_fill_dark="#0f1216",
-    block_border_color_dark="#1e2a35",
-    input_background_fill_dark="#0a0d10",
+    body_background_fill_dark="#080d13",
+    background_fill_primary_dark="#0d141c",
+    background_fill_secondary_dark="#141e29",
+    block_background_fill_dark="#111a24",
+    block_border_color_dark="#293b4d",
+    input_background_fill_dark="#0b121a",
     button_primary_background_fill_dark="#38bdf8",
     button_primary_background_fill_hover_dark="#7dd3fc",
     button_primary_text_color_dark="#000000",
-    button_secondary_background_fill_dark="#1a2330",
-    button_secondary_text_color_dark="#7dd3fc",
+    button_secondary_background_fill_dark="#1c2b3a",
+    button_secondary_text_color_dark="#bae6fd",
 )
 
 FORZAR_OSCURO = "() => { document.body.classList.add('dark'); }"
@@ -119,40 +124,42 @@ with gr.Blocks(title="Riesgo crediticio",
                css=CSS, theme=TEMA, js=FORZAR_OSCURO, 
                elem_classes=["notranslate"],
                head='<meta name="google" content="notranslate">') as demo:
-    gr.Markdown("# Agente de Evaluación de Riesgo Crediticio")
     gr.Markdown(
-        "Escribe los datos del solicitante (23 variables). Un modelo de lenguaje extrae las variables, "
-        "se envían a la API FastAPI y el agente aplica la regla de negocio con su justificación."
+        "# Evalúa tu solicitud de crédito con claridad\n"
+        "Describe tu situación y los detalles del préstamo que necesitas. Revisaremos la información paso a paso: podrás comprobar y corregir los datos antes de continuar, y al final recibirás una decisión acompañada de una explicación sencilla sobre los factores que influyeron en la evaluación.",
+        elem_classes=["hero"],
     )
     features_state = gr.State({})
 
     with gr.Tabs(selected="step1") as tabs:
 
-        with gr.Tab("1 - Datos", id="step1"):
-            btn_plantilla = gr.Button("Plantilla", size="sm", scale=0)
-            user_input = gr.Textbox(label="Datos del solicitante", lines=15, max_lines=20)
-            btn_extraer = gr.Button("Extraer variables", variant="primary")
+        with gr.Tab("1 · Solicitud", id="step1"):
+            gr.Markdown("Cuéntanos sobre la solicitud con tus propias palabras o carga un ejemplo.", elem_classes=["section-note"])
+            with gr.Row():
+                btn_plantilla = gr.Button("Usar plantilla", size="sm", scale=0)
+            user_input = gr.Textbox(label="Información de la solicitud", placeholder="Incluye ingresos, monto solicitado, plazo y antecedentes crediticios…", lines=9, max_lines=14)
+            btn_extraer = gr.Button("Continuar con la revisión", variant="primary")
             gr.Examples(
                 examples=[[EJ_1], [EJ_2], [EJ_3]],
                 example_labels=["Ejemplo 1", "Ejemplo 2", "Ejemplo 3"],
                 inputs=user_input,
             )
 
-        with gr.Tab("2 - Revisar variables", id="step2", interactive=False) as tab2:
-            gr.Markdown("¿Las variables son correctas? Puedes editar el JSON.")
-            editor = gr.Code(language="json", interactive=True, lines=15)
+        with gr.Tab("2 · Revisar", id="step2", interactive=False) as tab2:
+            gr.Markdown("Comprueba que la información se haya interpretado correctamente. Puedes corregir cualquier dato antes de continuar.", elem_classes=["section-note"])
+            editor = gr.Code(label="Datos identificados", language="json", interactive=True, lines=13)
             with gr.Row():
                 btn_reextract = gr.Button("Volver a extraer")
-                btn_confirm = gr.Button("Confirmar y continuar", variant="primary")
+                btn_confirm = gr.Button("Confirmar datos", variant="primary")
 
-        with gr.Tab("3 - Predicción", id="step3", interactive=False) as tab3:
-            preview = gr.JSON(label="Variables enviadas", elem_classes="fixed-box")
-            btn_predecir = gr.Button("Predecir", variant="primary")
-            with gr.Accordion("Resultado del modelo"):
-                prediction_output = gr.JSON(elem_classes="fixed-box")
-            gr.Markdown("## Decisión")
+        with gr.Tab("3 · Resultado", id="step3", interactive=False) as tab3:
+            gr.Markdown("La evaluación está lista. Aquí encontrarás la decisión y una explicación de los factores considerados.", elem_classes=["section-note"])
+            preview = gr.JSON(label="Resumen de datos evaluados", elem_classes="fixed-box")
+            btn_predecir = gr.Button("Ver resultado", variant="primary")
+            gr.Markdown("## Resultado de la evaluación")
             decision_output = gr.Markdown(container=True)
-
+            with gr.Accordion("Ver detalles del análisis", open=False):
+                prediction_output = gr.JSON(elem_classes="fixed-box")
 
     # eventos
     btn_plantilla.click(lambda: PLANTILLA, outputs=user_input)
