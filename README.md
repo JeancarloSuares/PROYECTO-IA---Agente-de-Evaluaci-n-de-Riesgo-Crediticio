@@ -299,9 +299,7 @@ Lo primero suele ser falta de memoria o de internet: usa Groq (`USE_OLLAMA=0`) o
 
 ## Probar el servicio de predicción por separado
 
-El servicio que calcula el riesgo también se puede usar solo, sin la página. Su documentación interactiva está en `http://localhost:8000/docs`. Desde ahí puedes enviar los 23 datos de un cliente y recibir el nivel de riesgo, qué tan clara fue la respuesta del modelo y las tres variables que más influyen en general.
-
-Un detalle: esas tres variables son las que más pesan en el modelo para todos los clientes, y no una explicación individual de cada caso.
+El servicio que calcula el riesgo se puede usar solo, sin la página. Su documentación interactiva está en `http://localhost:8000/docs`, donde puedes enviar los 23 datos de un cliente y ver el resultado.
 
 ---
 
