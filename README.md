@@ -24,7 +24,7 @@ Este archivo también es el **manual de instalación** del proyecto: más abajo 
    - [Paso previo: conseguir la clave de Groq](#paso-previo-conseguir-la-clave-de-groq)
    - [Opción A: con Docker](#opción-a-con-docker)
    - [Opción B: sin Docker, solo con Python](#opción-b-sin-docker-solo-con-python)
-6. [Cómo ponerlo en internet con un servidor (AWS)](#cómo-ponerlo-en-internet-con-un-servidor-aws)
+6. [Cómo está publicado en internet (AWS)](#cómo-está-publicado-en-internet-aws)
 7. [Problemas frecuentes](#problemas-frecuentes)
 8. [Probar el servicio de predicción por separado](#probar-el-servicio-de-predicción-por-separado)
 9. [Qué hay en cada carpeta](#qué-hay-en-cada-carpeta)
@@ -52,7 +52,7 @@ Para calcular el riesgo se usó un **árbol de decisión**. Funciona como una se
 - **Datos de entrenamiento:** 5,000 clientes del archivo `data/riesgo_crediticio.csv`.
 - **Datos de entrada:** 23 datos del solicitante. Los datos de texto, como estado civil o tipo de empleo, se convierten en columnas de 0 y 1; el modelo trabaja finalmente con 41 columnas.
 - **Profundidad:** hasta 6 niveles de preguntas, para evitar que el modelo memorice los ejemplos y funcione mejor con casos nuevos.
-- **Acierto:** aproximadamente 70% en las pruebas.
+- **Acierto:** aproximadamente 70% en las pruebas. Es decir, se puede equivocar, y por eso este proyecto es solo una demostración.
 - **Archivos:** el modelo entrenado está en `models/` y el proceso de entrenamiento está en `data/modelo.ipynb`.
 
 ---
@@ -65,8 +65,6 @@ Para calcular el riesgo se usó un **árbol de decisión**. Funciona como una se
 | Medio | Pedir documentación adicional | Presentar comprobantes de ingresos, estados de cuenta y referencias, y volver a evaluar. |
 | Bajo | Aprobar | La solicitud se aprueba con las condiciones estándar. |
 
-El modelo de predicción acierta aproximadamente el 70% de las veces en las pruebas que se hicieron. Es decir, se puede equivocar, y por eso este proyecto es solo una demostración.
-
 ---
 
 ## Cómo se usa la página
@@ -74,7 +72,7 @@ El modelo de predicción acierta aproximadamente el 70% de las veces en las prue
 Al abrir la página verás tres pestañas:
 
 1. **1 · Solicitud.** Escribe o pega la información del solicitante. Si no sabes qué escribir, pulsa "Usar plantilla" para ver los 23 datos que se necesitan, o prueba alguno de los tres ejemplos que aparecen abajo. Luego pulsa "Continuar con la revisión".
-2. **2 · Revisar.** Aquí aparecen los datos que el sistema entendió. Revísalos con calma: si algo está mal, corrígelo directamente. Si quieres que el sistema vuelva a leer el texto, pulsa "Volver a extraer". Cuando todo esté bien, pulsa "Confirmar datos". Si falta algún dato, el sistema te avisará cuál es.
+2. **2 · Revisar.** Aquí aparecen los datos que el sistema entendió. Revísalos y, si algo está mal, corrígelo directamente. Si quieres que el sistema vuelva a leer el texto, pulsa "Volver a extraer". Cuando todo esté bien, pulsa "Confirmar datos". Si falta algún dato, el sistema te avisará cuál es.
 3. **3 · Resultado.** Pulsa "Ver resultado" y verás la decisión, la recomendación y una explicación con los puntos que más pesaron. Si quieres ver el detalle técnico del cálculo, abre "Ver detalles del análisis".
 
 En el resultado aparece una frase como "certeza del modelo para esta clasificación: 98%". Significa qué tan clara fue la señal del modelo para ese nivel de riesgo. No es la probabilidad de que la persona pague, ni asegura que la respuesta sea correcta.
@@ -120,7 +118,7 @@ cd PROYECTO-IA---Agente-de-Evaluaci-n-de-Riesgo-Crediticio
 
 ### Opción A: con Docker
 
-**Lo que necesitas:** Docker Desktop, que se descarga gratis desde docker.com. Ábrelo y espera a que diga que está funcionando antes de seguir.
+**Lo que necesitas:** Docker Desktop (gratis, en docker.com). Ábrelo y espera a que diga "Engine running" antes de seguir. Si no está abierto, los comandos fallan con un error de conexión al motor de Docker.
 
 1. Crea tu archivo de configuración a partir de la plantilla:
    ```bash
@@ -128,19 +126,18 @@ cd PROYECTO-IA---Agente-de-Evaluaci-n-de-Riesgo-Crediticio
    ```
    En Windows PowerShell también sirve: `copy .env.example .env`
 
-2. Abre el archivo `.env` con cualquier editor de texto (por ejemplo el Bloc de notas) y agrega estas líneas al final. Reemplaza `pega_aqui_tu_clave` por la clave que copiaste, sin comillas ni espacios:
+2. Abre el archivo `.env` con cualquier editor de texto (por ejemplo el Bloc de notas) y agrega estas líneas al final. Reemplaza `pega_aqui_tu_clave` por la clave que copiaste, sin comillas ni espacios (si alguna línea ya existe, cámbiala):
    ```
    GROQ_API_KEY=pega_aqui_tu_clave
    GROQ_MODEL=openai/gpt-oss-120b
    USE_OLLAMA=0
    ```
-   Si alguna de esas líneas ya existe en el archivo, cámbiala por esta.
 
 3. Enciende la página y el servicio que calcula el riesgo:
    ```bash
    docker compose up -d --build api agent
    ```
-   La primera vez tarda unos minutos porque descarga e instala lo necesario. No enciendas todo el conjunto en tu computador: el componente de dirección segura (Caddy) solo sirve en un servidor con dominio propio.
+   La primera vez tarda unos minutos. No enciendas todo el conjunto en tu computador: Caddy, el componente de dirección segura, solo sirve en un servidor con dominio propio.
 
 4. Abre en el navegador la dirección **http://localhost:7860**.
 
@@ -148,7 +145,7 @@ Para apagar el sistema: `docker compose down`.
 
 ### Opción B: sin Docker, solo con Python
 
-**Lo que necesitas:** Python 3.11 o 3.12 (python.org). Al instalarlo en Windows, marca la casilla "Add Python to PATH".
+**Lo que necesitas:** Python **3.11 o 3.12** (python.org). No uses 3.13 ni 3.14: las librerías del proyecto no se instalan en esas versiones. En Windows, marca "Add Python to PATH" al instalarlo.
 
 Hay que encender dos programas, cada uno en su propia terminal. Abre las dos desde la carpeta del proyecto.
 
@@ -158,8 +155,8 @@ En Windows (PowerShell):
 
 ```powershell
 cd api
-python -m venv venv
-venv\Scripts\activate
+py -3.12 -m venv venv
+.\venv\Scripts\Activate.ps1
 pip install -r requirements.txt
 $env:MODEL_DIR="../models"
 python -m uvicorn api:app --port 8000
@@ -176,7 +173,7 @@ export MODEL_DIR=../models
 python -m uvicorn api:app --port 8000
 ```
 
-Debe aparecer el mensaje `Uvicorn running on http://127.0.0.1:8000`. Deja esa terminal abierta.
+Debe aparecer `Uvicorn running on http://127.0.0.1:8000`. Deja esa terminal abierta. Puede salir un aviso sobre la versión de scikit-learn: se puede ignorar.
 
 **Terminal 2: la página**
 
@@ -184,8 +181,8 @@ En Windows (PowerShell):
 
 ```powershell
 cd agent
-python -m venv venv
-venv\Scripts\activate
+py -3.12 -m venv venv
+.\venv\Scripts\Activate.ps1
 pip install -r requirements.txt
 $env:GROQ_API_KEY="pega_aqui_tu_clave"
 $env:GROQ_MODEL="openai/gpt-oss-120b"
@@ -206,40 +203,39 @@ export USE_OLLAMA=0
 python app.py
 ```
 
-Después abre en el navegador la dirección **http://localhost:7860**.
+Después abre en el navegador la dirección **http://localhost:7860**. La terminal puede mostrar el enlace `http://0.0.0.0:7860`, pero ese no abre en el navegador: escribe tú mismo `http://localhost:7860`.
 
-**Nota:** la terminal puede mostrar un enlace que dice `http://0.0.0.0:7860`. Ese enlace no se abre en el navegador. Escribe tú mismo `http://localhost:7860`.
-
-Las instalaciones con `pip install` solo se hacen la primera vez. Las siguientes veces basta con activar el entorno (`venv\Scripts\activate`) y ejecutar los comandos de encendido. Para apagar todo, cierra las terminales o pulsa Ctrl+C en cada una.
+Notas útiles:
+- Las variables de Groq solo valen en la terminal donde las escribes. Si abres otra, hay que escribirlas de nuevo.
+- Si PowerShell no deja activar el entorno, ejecuta antes `Set-ExecutionPolicy -Scope Process Bypass`.
+- Los `pip install` solo se hacen la primera vez. Después basta con activar el entorno y encender. Para apagar, pulsa Ctrl+C en cada terminal.
 
 ### Usar el modelo de lenguaje sin internet (opcional, solo con Docker)
 
-Si no quieres usar Groq, puedes usar **Ollama**, un programa que ejecuta el modelo de lenguaje directamente en tu computador, sin internet. Para eso, deja `USE_OLLAMA=1` en el archivo `.env`, enciende todo con `docker compose up -d --build api agent ollama` y descarga el modelo una sola vez:
+En lugar de Groq puedes usar **Ollama**, que ejecuta el modelo de lenguaje en tu computador. Deja `USE_OLLAMA=1` en el archivo `.env`, enciende todo con `docker compose up -d --build api agent ollama` y descarga el modelo una sola vez:
 
 ```bash
 docker exec -it creditrisk-ollama ollama pull llama3.2:1b
 ```
 
-Ten en cuenta que Ollama necesita bastante memoria (al menos 2 GB libres solo para el modelo) y es mucho más lento que Groq si el computador no es potente.
+Necesita al menos 2 GB de memoria libre y es mucho más lento que Groq si el computador no es potente.
 
 ---
 
-## Cómo ponerlo en internet con un servidor (AWS)
+## Cómo está publicado en internet (AWS)
 
-El proyecto está probado en un servidor de Amazon (AWS EC2) con Ubuntu. La página se ve en una dirección segura (con candado, `https://`) gracias a Caddy, un programa que consigue y renueva el certificado de seguridad por sí solo y gratis. El detalle completo, con diagramas, está en el [manual de despliegue](docs/Manual_Docker_AWS.pdf). Aquí va el resumen:
+El proyecto está desplegado en un servidor de Amazon (AWS EC2) con Ubuntu 24.04 y Docker. La dirección segura (`https://`) la da Caddy, que consigue y renueva el certificado solo, y el nombre `riesgo-crediticio-ia.duckdns.org` se creó gratis en duckdns.org apuntando a una IP elástica del servidor. Resumen de cómo se hizo:
 
-1. Crea una instancia EC2 con Ubuntu 24.04. Se recomienda un tipo con **al menos 2 GB de memoria** (por ejemplo `t3.small`). Con solo 1 GB (`t2.micro` o `t3.micro`) funciona, pero queda muy justo y puede ir lento.
-2. Asígnale una **IP elástica**, para que la dirección del servidor no cambie al reiniciarlo.
-3. Crea un nombre de dominio gratis en duckdns.org y apúntalo a esa IP. En este proyecto se usa `riesgo-crediticio-ia.duckdns.org`.
-4. En las reglas de seguridad de la instancia, abre únicamente los puertos **22** (para conectarte), **80** y **443** (la página segura). No hace falta abrir el 7860, el 8000 ni el 11434.
-5. Conéctate al servidor, instala Docker y Git, descarga el proyecto y crea el archivo `.env` como en la Opción A.
-6. Abre el archivo `Caddyfile` y comprueba que tenga tu dominio:
+1. Crear la instancia EC2 (recomendado 2 GB de memoria o más; con 1 GB funciona, pero queda justo) y asignarle una **IP elástica**.
+2. En las reglas de seguridad, abrir solo los puertos **22** (conexión), **80** y **443** (página segura).
+3. Instalar Docker y Git, descargar el proyecto y crear el `.env` como en la Opción A.
+4. Comprobar que el `Caddyfile` tenga el dominio:
    ```
    riesgo-crediticio-ia.duckdns.org {
        reverse_proxy agent:7860
    }
    ```
-7. Si tu servidor tiene solo 1 GB de memoria, crea memoria de respaldo (swap) para evitar que se quede sin recursos:
+5. Con 1 GB de memoria, crear memoria de respaldo (swap):
    ```bash
    sudo fallocate -l 4G /swapfile
    sudo chmod 600 /swapfile
@@ -247,60 +243,63 @@ El proyecto está probado en un servidor de Amazon (AWS EC2) con Ubuntu. La pág
    sudo swapon /swapfile
    echo '/swapfile none swap sw 0 0' | sudo tee -a /etc/fstab
    ```
-8. Enciende todo. En un servidor pequeño, usa siempre Groq con `USE_OLLAMA=0` y apaga Ollama para ahorrar memoria:
+6. Encender todo y apagar Ollama (con Groq no hace falta):
    ```bash
    docker compose up -d --build
    docker compose stop ollama
    ```
-9. Entra desde el navegador a `https://riesgo-crediticio-ia.duckdns.org` (o a tu propio dominio). La primera vez puede tardar un minuto mientras se consigue el certificado.
 
-### Cómo actualizar el servidor cuando cambias el proyecto
-
-Después de subir tus cambios a GitHub, en el servidor ejecuta:
+Para actualizar el servidor después de subir cambios a GitHub:
 
 ```bash
 git pull
 docker compose up -d --build agent
 ```
 
-Si cambiaste el archivo `.env`, aplica los cambios con `docker compose up -d --force-recreate agent`. Solo reiniciar no es suficiente.
+Si cambias el archivo `.env`, aplica el cambio con `docker compose up -d --force-recreate agent` (solo reiniciar no basta).
 
 ---
 
 ## Problemas frecuentes
 
 **El enlace `http://0.0.0.0:7860` no abre.**
-Ese enlace no sirve en el navegador. Escribe `http://localhost:7860`.
+Escribe `http://localhost:7860`.
 
-**La página no responde al pulsar "Continuar con la revisión".**
-Con Docker, revisa los mensajes del sistema con `docker compose logs agent --tail 30`. Sin Docker, mira lo que aparece en la terminal de la página. Las causas más comunes son una clave de Groq incorrecta, mal copiada o que falta, o un nombre de modelo que ya no existe.
+**La página no responde al pulsar "Continuar con la revisión", o aparece un error de Ollama.**
+Casi siempre es la clave de Groq: falta, está mal copiada o se escribió en otra terminal. Con Docker, revisa los mensajes con `docker compose logs agent --tail 30`; sin Docker, mira la terminal de la página. En PowerShell las variables se escriben con `$env:` (por ejemplo `$env:USE_OLLAMA="0"`); el comando `set` no sirve.
 
-**Aparece un error que dice que el modelo de Groq no existe (error 404).**
-Groq retira modelos con el tiempo. Revisa su lista de modelos vigentes y cambia el valor de `GROQ_MODEL`. Con Docker, edita el archivo `.env` y aplica el cambio con `docker compose up -d --force-recreate agent`. Sin Docker, vuelve a escribir la variable y reinicia `python app.py`.
+**Error 404: el modelo de Groq no existe.**
+Groq retira modelos con el tiempo. Cambia el valor de `GROQ_MODEL` por uno vigente. Con Docker, edita el `.env` y ejecuta `docker compose up -d --force-recreate agent`; sin Docker, vuelve a escribir la variable y reinicia `python app.py`.
 
-**Dice que no se pudo conectar con el servicio de predicción (la API).**
-Con Docker, comprueba que todo esté encendido con `docker compose ps`. Sin Docker, revisa que la Terminal 1 siga abierta y muestre `Uvicorn running on http://127.0.0.1:8000`.
+**"No se pudo conectar con la API".**
+Con Docker, comprueba con `docker compose ps`. Sin Docker, revisa que la Terminal 1 siga abierta y muestre `Uvicorn running on http://127.0.0.1:8000`.
 
-**Aparece un error por no encontrar el modelo (archivos `.joblib`) al encender el servicio.**
-Sin Docker, falta la variable que indica dónde está el modelo. En la Terminal 1, escribe antes de encender: `$env:MODEL_DIR="../models"` (Windows) o `export MODEL_DIR=../models` (Linux/Mac).
+**"Solo se permite un uso de cada dirección" al encender el servicio.**
+Ya hay otra copia corriendo en el puerto 8000. Ciérrala, o abre `http://localhost:8000/docs`: si carga, ya está funcionando y no hace falta encenderla otra vez.
+
+**No encuentra el modelo (archivos `.joblib`).**
+Sin Docker, falta indicar dónde está. En la Terminal 1, antes de encender: `$env:MODEL_DIR="../models"` (Windows) o `export MODEL_DIR=../models` (Linux/Mac).
+
+**`pip install` falla o intenta compilar librerías.**
+Estás usando una versión de Python muy nueva. Usa Python 3.11 o 3.12 y crea el entorno con `py -3.12 -m venv venv`.
+
+**Docker dice que no se puede conectar al motor.**
+Docker Desktop no está abierto. Ábrelo y espera a que diga "Engine running".
 
 **Los botones tienen nombres raros o no funcionan.**
-La página incluye una indicación para que el navegador no la traduzca. Si aun así el navegador la está traduciendo, vuelve al idioma original desde el menú de traducción o desactiva la traducción automática para este sitio.
+El traductor automático del navegador puede alterar la página, aunque ya lleva una indicación para evitarlo. Desactiva la traducción para este sitio o usa una ventana de incógnito.
 
 **El navegador dice que la conexión no es segura (solo en el servidor).**
-Revisa que los puertos 80 y 443 estén abiertos en las reglas de seguridad del servidor y que el dominio apunte a la IP correcta. Puedes ver cómo va el certificado con `docker compose logs caddy --tail 20`.
+Revisa que los puertos 80 y 443 estén abiertos y que el dominio apunte a la IP correcta. El estado del certificado se ve con `docker compose logs caddy --tail 20`.
 
-**Todo va muy lento.**
-Casi siempre es falta de memoria o de internet. Usa Groq (`USE_OLLAMA=0`), apaga Ollama o usa un servidor con más memoria.
-
-**Aparece un error por límite de uso de Groq.**
-La cuenta gratuita tiene un límite de uso por minuto y por día. Espera unos minutos y vuelve a intentar.
+**Todo va muy lento, o aparece un error de límite de uso.**
+Lo primero suele ser falta de memoria o de internet: usa Groq (`USE_OLLAMA=0`) o un servidor con más memoria. Lo segundo es el límite de la cuenta gratuita de Groq: espera unos minutos y vuelve a intentar.
 
 ---
 
 ## Probar el servicio de predicción por separado
 
-El servicio que calcula el riesgo también se puede usar solo, sin la página. Su documentación interactiva está en `http://localhost:8000/docs`. Desde ahí puedes enviar los 23 datos de un cliente y recibir el resultado: el nivel de riesgo, qué tan clara fue la respuesta del modelo y las tres variables que más influyen en general.
+El servicio que calcula el riesgo también se puede usar solo, sin la página. Su documentación interactiva está en `http://localhost:8000/docs`. Desde ahí puedes enviar los 23 datos de un cliente y recibir el nivel de riesgo, qué tan clara fue la respuesta del modelo y las tres variables que más influyen en general.
 
 Un detalle: esas tres variables son las que más pesan en el modelo para todos los clientes, y no una explicación individual de cada caso.
 
@@ -313,7 +312,7 @@ agent/    La página web y la comunicación con el modelo de lenguaje
 api/      El servicio que calcula el riesgo
 data/     El conjunto de datos y el cuaderno donde se entrenó el modelo
 models/   El modelo ya entrenado
-docs/     Los manuales en PDF (usuario y despliegue)
+docs/     El manual de usuario en PDF
 ```
 
 Otros archivos importantes: `docker-compose.yml` (enciende todo junto), `Dockerfile` (instrucciones para empaquetar los programas), `Caddyfile` (configuración de la dirección segura) y `.env.example` (plantilla de configuración).

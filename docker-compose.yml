@@ -24,6 +24,8 @@ services:
       target: agent
     container_name: creditrisk-agent
     env_file: .env
+    ports:
+      - "7860:7860" 
     depends_on:
       api:
         condition: service_healthy
